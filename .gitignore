@@ -1,0 +1,15 @@
+.env
+.venv/
+data/
+node_modules/
+.next/
+.next-dev/
+backend/test-assets/
+**/__pycache__/
+.pytest_cache/
+*.tsbuildinfo
+*.pt
+*.onnx
+*.zip
+frontend/vision-overview.png
+frontend/vision-mobile.png

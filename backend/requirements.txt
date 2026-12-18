@@ -1,0 +1,27 @@
+fastapi==0.115.12
+uvicorn[standard]==0.34.2
+pydantic==2.11.4
+SQLAlchemy==2.0.40
+psycopg[binary]==3.2.9
+python-multipart==0.0.20
+python-dotenv==1.1.0
+numpy==1.26.4
+opencv-python==4.11.0.86
+ultralytics==8.3.138
+lap==0.5.12
+onnx==1.17.0
+onnxruntime==1.21.1
+albumentations==2.0.8
+Pillow==11.2.1
+reportlab==4.4.0
+requests==2.32.4
+PyYAML==6.0.2
+# Compatible transitive constraints for the tested CV/analytics builds.
+opencv-python-headless==4.11.0.86
+scikit-learn==1.9.1
+scipy==1.17.1
+pandas==3.0.6
+urllib3==2.6.3
+charset-normalizer==3.4.4
+chardet==5.2.0
+anyio==4.9.0

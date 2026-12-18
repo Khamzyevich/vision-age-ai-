@@ -1,0 +1,9 @@
+services:
+  backend:
+    build:
+      context: ./backend
+      args:
+        TORCH_DEVICE: gpu
+    environment:
+      VISION_DEVICE: cuda
+    gpus: all
