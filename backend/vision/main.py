@@ -319,23 +319,41 @@ def save_snapshot(id,aggregate,pending,end=False):
 async def live(ws:WebSocket):
     if ws.headers.get('origin') not in ORIGINS: await ws.close(code=1008); return
     token=ws.cookies.get(auth.COOKIE); u=await asyncio.to_thread(auth.current,token)
-    if not u: await ws.close(code=1008); return
+    client_ip=ws.client.host if ws.client else 'unknown'
+    # Public visitors may use inference, but never receive an authenticated identity.
+    # A per-IP stream key prevents multiple anonymous streams from one address.
+    stream_key=f'user:{u.id}' if u else f'public:{client_ip}'
     await ws.accept()
-    if len(sockets)>=TRACKS or u.id in sockets or not limits.allow(('stream',u.id),25,300):
+    if len(sockets)>=TRACKS or stream_key in sockets:
         await ws.send_json({'type':'error','detail':'Stream limit reached; stop any other open stream and try again.'}); await ws.close(1013); return
-    sockets.add(u.id); id=None; result=None; pending=[]; recorded=set(); last_save=time.monotonic(); last_frame=0.; last_done=0.; last_auth=time.monotonic()
+    if u:
+        if not limits.allow(('stream',u.id),25,300):
+            await ws.send_json({'type':'error','detail':'Stream start limit reached. Try again later.'}); await ws.close(1013); return
+    else:
+        if not limits.allow(('public-stream',client_ip),3,300):
+            await ws.send_json({'type':'error','detail':'Public camera limit reached for this network. Try again in a few minutes.'}); await ws.close(1013); return
+    sockets.add(stream_key); id=None; result=None; pending=[]; recorded=set(); last_save=time.monotonic(); last_frame=0.; last_done=0.; last_auth=time.monotonic()
     try:
         start=await asyncio.wait_for(ws.receive_text(),12)
         if len(start)>4096: raise ValueError('Start configuration too large')
         cfg=Settings.model_validate_json(start)
+        if not u:
+            # Anonymous camera sessions are inference-only: no history, custom checkpoint
+            # selection, or unbounded client-requested compute settings.
+            cfg.persist=False
+            cfg.yolo_id=None
+            cfg.age_id=None
+            cfg.fps=min(cfg.fps,5)
+            cfg.imgsz=min(cfg.imgsz,480)
+            cfg.max_det=min(cfg.max_det,15)
         pipeline=await asyncio.to_thread(lambda:Pipeline(cfg,*requested(cfg)))
-        if cfg.persist:
+        if u and cfg.persist:
             with Session.begin() as s:
                 rec=DetectionSession(owner_id=u.id); s.add(rec); s.flush(); id=rec.id
             active_sessions.add(id)
         await ws.send_json({'type':'ready','session_id':id,'device':pipeline.device,'warning':pipeline.warning,'age_provider':pipeline.age.provider})
         began=time.monotonic()
-        while time.monotonic()-began<8*3600:
+        while time.monotonic()-began<(8*3600 if u else 30*60):
             msg=await asyncio.wait_for(ws.receive(),180)
             if msg['type']=='websocket.disconnect': break
             blob=msg.get('bytes')
@@ -344,7 +362,7 @@ async def live(ws:WebSocket):
                 await ws.send_json({'type':'pong'}); continue
             if blob is None: raise ValueError('Expected JPEG video frame')
             t=time.monotonic()
-            if t-last_auth>30:
+            if u and t-last_auth>30:
                 if not await asyncio.to_thread(auth.current,token): raise ValueError('Your sign-in expired')
                 last_auth=t
             if t-last_frame < .86/cfg.fps:
@@ -367,7 +385,7 @@ async def live(ws:WebSocket):
             await ws.send_json({'type':'error','detail':str(e)[:280] if isinstance(e,ValueError) else 'Model error. Check server logs and restart the stream.'})
         except (WebSocketDisconnect,RuntimeError): pass
     finally:
-        sockets.discard(u.id)
+        sockets.discard(stream_key)
         if id:
             try: await asyncio.to_thread(save_snapshot,id,result.get('summary') if result else None,pending,True)
             finally: active_sessions.discard(id)

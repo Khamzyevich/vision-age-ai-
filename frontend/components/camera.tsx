@@ -21,7 +21,7 @@ function overlay(canvas:HTMLCanvasElement,src:HTMLCanvasElement,r:Frame,layer:La
   }
 }
 
-export function CameraStudio({settings,onFrame,onClear,last,goSettings}:{settings:AppSettings;onFrame:(f:Frame)=>void;onClear:()=>void;last:Frame|null;goSettings:()=>void}){
+export function CameraStudio({settings,onFrame,onClear,last,goSettings,publicMode=false}:{settings:AppSettings;onFrame:(f:Frame)=>void;onClear:()=>void;last:Frame|null;goSettings:()=>void;publicMode?:boolean}){
   const [phase,setPhase]=useState<Phase>('idle');const phaseRef=useRef<Phase>('idle'); const [problem,setProblem]=useState('');const [warning,setWarning]=useState('');
   const [devices,setDevices]=useState<MediaDeviceInfo[]>([]);const [selectedCamera,setDevice]=useState('');const [selectedPerson,setPerson]=useState<number|null>(null);
   const [layers,setLayers]=useState(baseLayers);const layersRef=useRef(baseLayers);const [showLayers,setShowLayers]=useState(false);
@@ -79,7 +79,7 @@ export function CameraStudio({settings,onFrame,onClear,last,goSettings}:{setting
           }
         }catch{fail('The model server returned an invalid response.');}
       };
-      w.onerror=()=>fail('The inference connection failed. Check the backend and sign in again if needed.');
+      w.onerror=()=>fail('The inference connection failed. Check the camera server and try again.');
       w.onclose=()=>fail('The inference connection closed. Start a new camera session.');
     }catch(error){if(token.current!==id)return;stop();setProblem(error instanceof DOMException?`${error.name}: ${error.message}`:'Could not open the selected camera.');}
   }
@@ -118,10 +118,10 @@ export function CameraStudio({settings,onFrame,onClear,last,goSettings}:{setting
         </div><button className="button" onClick={()=>setShowLayers(v=>!v)} aria-expanded={showLayers}><SlidersHorizontal size={15}/> Overlays</button></div>
         {showLayers&&<div className="toggle-row">{(Object.keys(layers) as (keyof Layers)[]).map(k=><Switch key={k} checked={layers[k]} onChange={b=>setLayers(l=>({...l,[k]:b}))} label={layerLabels[k]}/>)}</div>}
         {hasOutput&&active&&<div className="camera-controls export-row"><button className="button" onClick={screenshot}><ImageDown size={16}/> Download frame</button><button className="button" disabled={!recording&&!live} onClick={videoRecord}><Video size={16}/> {recording?'Stop and download video':'Record annotated video'}</button></div>}
-        {last&&<div className="camera-controls export-row"><button className="button" onClick={()=>void analytics('csv')}><ImageDown size={14}/> Session CSV</button><button className="button" onClick={()=>void analytics('pdf')}><ImageDown size={14}/> Session PDF</button></div>}
+        {!publicMode&&last&&<div className="camera-controls export-row"><button className="button" onClick={()=>void analytics('csv')}><ImageDown size={14}/> Session CSV</button><button className="button" onClick={()=>void analytics('pdf')}><ImageDown size={14}/> Session PDF</button></div>}
         {confirmRecord&&<div className="camera-note"><Notice>The next 60 seconds at most will be recorded in this browser, with no audio, and downloaded locally. Record only with permission from those shown. <button className="button" onClick={videoRecord}>Confirm recording</button><button className="button" onClick={()=>setConfirmRecord(false)}>Cancel</button></Notice></div>}
         <div className="camera-note"><Switch checked={consent} onChange={b=>{setConsent(b);if(!b)stop();}} label="I have permission from the people in view"/>
-        <p><ShieldCheck size={14}/> Frames are sent to the configured server for inference and are not saved. <button className="link" onClick={goSettings}>{settings.persist?'Aggregate session history is on.':'Session history is off.'}</button></p>
+        <p><ShieldCheck size={14}/> Frames are sent to the configured server for inference and are not saved. {!publicMode&&<button className="link" onClick={goSettings}>{settings.persist?'Aggregate session history is on.':'Session history is off.'}</button>}</p>
         {warning&&<Notice>{warning}</Notice>}{problem&&<Notice kind="error">{problem}</Notice>}</div>
       </section>
       <section className="panel person-panel"><header className="panel-head"><div className="panel-title"><span className="sq violet"><UserRound size={17}/></span><div><h2>Human analysis</h2><p>LIVE TRACKS · SESSION ONLY</p></div></div><span className="pill">{live&&last?last.people.length:0}</span></header>

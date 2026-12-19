@@ -105,6 +105,13 @@ python -m scripts.register_dataset yolo ../data/datasets/coco-person --license "
 
 **Model library / exports**: registry checkpointlari va ish metrikalari diskda hamda DB’da saqlanadi. Age va YOLO ONNX eksporti qayta ochilib ONNX Runtime orqali ishlatiladi; age eksportida PyTorch bilan sonli moslik ham tekshiriladi. Kamerada **Download frame**, rozilikdan so‘ng **Record annotated video** (maks. 60 sekund, brauzer qo‘llaydigan WebM/MP4), **Session CSV/PDF** mavjud. History yoqilsa saqlangan seans va uning track-entry yozuvlarini **Detection history** bo‘limida o‘chirish mumkin.
 
+## Ommaviy kamera va administrator paneli
+
+- `https://your-domain/` — ommaviy kamera sahifasi; login talab qilinmaydi. Anonim kamera sessiyasi faqat inferensiya uchun ishlaydi, sessiya tarixi saqlanmaydi, maxsus model tanlash o‘chiriladi, FPS 5 va rasm o‘lchami 480 px bilan cheklanadi. Har bir IP uchun kamera ishga tushirish limiti bor; anonim sessiya 30 daqiqadan so‘ng uziladi.
+- `https://your-domain/admin` — administrator login va barcha boshqaruv bo‘limlari. Dataset, training, model, hisobot va history API’lari autentifikatsiya/administrator tekshiruvi bilan himoyalangan.
+- Deploy paytida backend muhit o‘zgaruvchisi `VISION_ORIGINS` ga frontend’ning aniq HTTPS origin manzilini kiriting, masalan `https://your-frontend.onrender.com` (protokol bilan, yo‘l va oxirgi slashsiz). HTTPS production muhitida `VISION_SECURE_COOKIE=1` ni yoqing.
+- Ommaviy kamerani internetga chiqarishdan oldin TLS, trafik cheklovlari, resurs monitoringi va server xarajatlarini nazorat qiling.
+
 ## Maxfiylik, sifat va ekspluatatsiya chegaralari
 
 - Yuz bo‘yicha etnik kelib chiqish, irq, millat, din, gender yoki shaxsiyat bashorat qilinmaydi. FairFace asl checkpointidagi boshqa bosh chiqishlari inferensiyadan **oldin** olib tashlanadi. Jonli server faqat 8 yosh ehtimoli chiqaradi.

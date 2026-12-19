@@ -16,6 +16,20 @@ const nav:{id:Page;name:string;icon:typeof Eye;group:string}[]=[
 {id:'settings',name:'Settings',icon:Cpu,group:'SYSTEM'}];
 const sourceInfo:Record<string,string>={coco128:'COCO-128 · tiny development dataset · license checked before use',coco:'COCO 2017 · person detection · verify each photo license',fairface:'FairFace · CC BY 4.0 · ethnicity and gender labels are ignored'};
 
+export function PublicCameraApp(){
+ const [frame,setFrame]=useState<Frame|null>(null);
+ const clear=useCallback(()=>setFrame(null),[]);
+ return <div className="app-shell public-shell">
+  <main className="main">
+   <header className="topbar"><div className="top-left"><Logo/><span className="crumb">/</span><b>Live camera</b></div><div className="top-right"><span className="runtime-chip"><CircleDot size={13}/> PUBLIC CAMERA</span><a className="button" href="/admin"><LockKeyhole size={15}/> Admin</a></div></header>
+   <div className="page-content"><div className="content-inner">
+    <Section tag="VISION AGE AI · PUBLIC CAMERA" title="Live camera" description="Use the camera to detect people and estimate approximate age ranges. No account is needed for camera inference."/>
+    <CameraStudio settings={{...defaults,persist:false,fps:5,imgsz:480,max_det:15}} onFrame={setFrame} onClear={clear} last={frame} goSettings={()=>{}} publicMode/>
+   </div><footer className="footer"><span>VISION AGE AI</span><span>Approximate age only; never verified identity or actual age.</span><span><a href="/admin">Administrator sign in</a></span></footer></div>
+  </main>
+ </div>;
+}
+
 export function VisionApp(){
  const [page,setPage]=useState<Page>('overview');const [me,setMe]=useState<{username:string;role:string}|null>(null);const [authenticating,setAuthenticating]=useState(true);
  const [username,setUsername]=useState('admin');const [password,setPassword]=useState('');const [problem,setProblem]=useState('');const [loading,setLoading]=useState(false);
@@ -37,7 +51,7 @@ export function VisionApp(){
  if(authenticating)return <main className="login-screen"><div className="login-card"><Logo/><LoaderCircle className="spinner"/><p>Opening private computer-vision studio…</p></div></main>;
  if(!me)return <main className="login-screen"><form className="login-card" onSubmit={login}><Logo/><div className="eyebrow">PRIVATE WORKSPACE</div><h1>Welcome back.</h1><p className="login-desc">Your inference server, your models, your data. Authenticate to continue.</p>
  {problem&&<Notice kind="error">{problem}</Notice>}<label className="field-label">Username<input value={username} required autoComplete="username" maxLength={80} onChange={e=>setUsername(e.target.value)}/></label>
- <label className="field-label">Administrator password<input type="password" required autoComplete="current-password" maxLength={256} value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="primary full" disabled={loading}>{loading?<LoaderCircle className="spinner"/>:<LockKeyhole size={17}/>} Sign in</button><div className="privacy-line"><Shield size={14}/> Credentials and camera frames stay off third-party analytics services.</div></form></main>;
+ <label className="field-label">Administrator password<input type="password" required autoComplete="current-password" maxLength={256} value={password} onChange={e=>setPassword(e.target.value)}/></label><button className="primary full" disabled={loading}>{loading?<LoaderCircle className="spinner"/>:<LockKeyhole size={17}/>} Sign in</button><div className="privacy-line"><Shield size={14}/> Credentials and camera frames stay off third-party analytics services.</div><a className="link" href="/">← Return to public camera</a></form></main>;
  const activeItems=nav;
  const activePage=<>
  {page==='overview'&&<Overview aggregate={aggregate} saved={saved} models={models} datasets={datasets} jobs={jobs} current={frame} state={state} goto={setPage} persist={settings.persist}/>}
